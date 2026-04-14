@@ -1,0 +1,55 @@
+# Expo
+.expo/
+.expo-shared/
+dist/
+npm-debug.*
+
+# Dependencies
+node_modules/
+.yarn/
+
+# Environment
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.iml
+
+# Build
+build/
+android/
+ios/
+*.apk
+*.aab
+*.ipa
+*.dSYM
+
+# Testing
+coverage/
+.nyc_output/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Misc
+*.pem
+.cache/
+tmp/
+temp/
+
+# OS
+.DS_Store
+Thumbs.db

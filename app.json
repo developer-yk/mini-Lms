@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "Mini LMS",
+    "slug": "mini-lms",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#6366f1"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 34,
+            "targetSdkVersion": 34,
+            "minSdkVersion": 24
+          },
+          "ios": {
+            "deploymentTarget": "15.1"
+          }
+        }
+      ],
+      "@sentry/react-native/expo"
+    ],
+    "scheme": "minilms",
+    "platforms": ["ios", "android"],
+    "android": {
+      "package": "com.minilms.app",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.INTERNET"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.minilms.app",
+      "supportsTabletMode": true,
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "App uses local network for course content",
+        "NSBonjourServiceTypes": ["_http._tcp"]
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "68b1283f-c250-4011-bcc0-c15ee5e75ba6"
+      }
+    },
+    "owner": "developer_yash"
+  }
+}
