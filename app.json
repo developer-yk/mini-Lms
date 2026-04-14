@@ -27,10 +27,15 @@
           }
         }
       ],
-      "@sentry/react-native/expo"
+      "expo-local-authentication",
+      "expo-image-picker",
+      "@sentry/react-native"
     ],
     "scheme": "minilms",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "android": {
       "package": "com.minilms.app",
       "versionCode": 1,
@@ -45,7 +50,9 @@
       "supportsTabletMode": true,
       "infoPlist": {
         "NSLocalNetworkUsageDescription": "App uses local network for course content",
-        "NSBonjourServiceTypes": ["_http._tcp"]
+        "NSBonjourServiceTypes": [
+          "_http._tcp"
+        ]
       }
     },
     "web": {
