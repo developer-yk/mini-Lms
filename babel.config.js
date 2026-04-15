@@ -1,11 +1,11 @@
 module.exports = function (api) {
   api.cache(true);
   return {
-    presets: [
-      ["babel-preset-expo", { jsxImportSource: "nativewind" }],
-      "nativewind/babel",
-    ],
+    presets: [["babel-preset-expo", { jsxImportSource: "nativewind" }]],
     plugins: [
+      // NativeWind CSS interop — inline to avoid react-native-worklets/plugin
+      // (that plugin is only needed for reanimated 4+; we use 3.x)
+      require("react-native-css-interop/dist/babel-plugin").default,
       [
         "module-resolver",
         {

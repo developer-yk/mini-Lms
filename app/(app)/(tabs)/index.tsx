@@ -49,7 +49,6 @@ export default function CoursesScreen() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [aiMode, setAiMode] = useState(false);
   const [aiResults, setAiResults] = useState<Course[] | null>(null);
   const [aiSearching, setAiSearching] = useState(false);
   const [recommendations, setRecommendations] = useState<
@@ -82,23 +81,27 @@ export default function CoursesScreen() {
       .map((c) => c.id);
     const enrolledIds = enrolledCourses.map((c) => c.id);
 
+    // Always compute local fallback (top-rated unseen courses)
+    const seenIds = new Set([...bookmarkedIds, ...enrolledIds]);
+    const localFallback = courses
+      .filter((c) => !seenIds.has(c.id))
+      .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+      .slice(0, 5)
+      .map((c) => ({
+        id: c.id,
+        reason: `${Icons.RATING} ${c.rating ?? "N/A"} rating`,
+      }));
+
     if (isAIEnabled()) {
+      // Try AI recommendations; fall back to local if AI fails or returns empty
       aiService
         .getRecommendations(courses, bookmarkedIds, enrolledIds)
-        .then(setRecommendations)
-        .catch(() => {});
+        .then((recs) => {
+          setRecommendations(recs.length > 0 ? recs : localFallback);
+        })
+        .catch(() => setRecommendations(localFallback));
     } else {
-      // Local fallback: top-rated courses the user hasn't bookmarked/enrolled
-      const seenIds = new Set([...bookmarkedIds, ...enrolledIds]);
-      const picks = courses
-        .filter((c) => !seenIds.has(c.id))
-        .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
-        .slice(0, 5)
-        .map((c) => ({
-          id: c.id,
-          reason: `${Icons.RATING} ${c.rating ?? "N/A"} rating`,
-        }));
-      setRecommendations(picks);
+      setRecommendations(localFallback);
     }
   }, [courses.length]);
 
@@ -149,7 +152,7 @@ export default function CoursesScreen() {
     (text: string) => {
       setSearchQuery(text);
       if (aiDebounceRef.current) clearTimeout(aiDebounceRef.current);
-      if (aiMode && isAIEnabled() && text.trim().length > 2) {
+      if (isAIEnabled() && text.trim().length > 2) {
         setAiSearching(true);
         aiDebounceRef.current = setTimeout(async () => {
           const ids = await aiService.smartSearch(text, courses);
@@ -163,21 +166,8 @@ export default function CoursesScreen() {
         setAiResults(null);
       }
     },
-    [setSearchQuery, aiMode, courses],
+    [setSearchQuery, courses],
   );
-
-  /**
-   * Toggle AI mode
-   */
-  const handleToggleAiMode = useCallback(() => {
-    setAiMode((prev) => {
-      if (prev) {
-        setAiResults(null);
-        setAiSearching(false);
-      }
-      return !prev;
-    });
-  }, []);
 
   /**
    * Navigate to course details
@@ -207,8 +197,7 @@ export default function CoursesScreen() {
   );
 
   const filteredCourses = getFilteredCourses();
-  const displayedCourses =
-    aiMode && aiResults !== null ? aiResults : filteredCourses;
+  const displayedCourses = aiResults !== null ? aiResults : filteredCourses;
 
   /**
    * Render course item
@@ -263,7 +252,6 @@ export default function CoursesScreen() {
               {displayedCourses.length === 1
                 ? Strings.COURSES_COUNT_SINGLE
                 : Strings.COURSES_COUNT_PLURAL}
-              {aiMode ? ` ${Strings.COURSES_COUNT_AI}` : ""}
             </Text>
           </View>
 
@@ -275,11 +263,7 @@ export default function CoursesScreen() {
               </Text>
               <TextInput
                 className="flex-1 text-gray-900 py-1"
-                placeholder={
-                  aiMode
-                    ? Strings.COURSES_SEARCH_AI_PLACEHOLDER
-                    : Strings.COURSES_SEARCH_PLACEHOLDER
-                }
+                placeholder={Strings.COURSES_SEARCH_PLACEHOLDER}
                 placeholderTextColor={Colors.placeholder}
                 value={searchQuery}
                 onChangeText={handleSearch}
@@ -289,29 +273,55 @@ export default function CoursesScreen() {
                 <ActivityIndicator size="small" color={Colors.primary} />
               )}
             </View>
-            {isAIEnabled() && (
-              <TouchableOpacity
-                onPress={handleToggleAiMode}
-                style={{
-                  backgroundColor: aiMode ? Colors.primary : Colors.border,
-                  borderRadius: 8,
-                  paddingHorizontal: 10,
-                  paddingVertical: 10,
-                  justifyContent: "center",
-                  alignItems: "center",
-                }}
-                accessibilityLabel={
-                  aiMode
-                    ? Strings.COURSES_AI_TOGGLE_DISABLE
-                    : Strings.COURSES_AI_TOGGLE_ENABLE
-                }
-                accessibilityRole="button"
-              >
-                <Text style={{ fontSize: 18 }}>{Icons.AI}</Text>
-              </TouchableOpacity>
-            )}
           </View>
         </View>
+
+        {/* AI Recommendations strip — hidden while searching */}
+        {recommendations.length > 0 && !searchQuery && (
+          <View
+            style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}
+          >
+            <Text className="text-lg font-bold text-gray-900 mb-2">
+              {Strings.COURSES_AI_RECOMMENDATIONS}
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              {recommendations.map((rec) => {
+                const course = courses.find((c) => c.id === rec.id);
+                if (!course) return null;
+                return (
+                  <TouchableOpacity
+                    key={rec.id}
+                    onPress={() => handleCoursePress(rec.id)}
+                    style={{
+                      width: 200,
+                      backgroundColor: Colors.primaryMuted,
+                      borderRadius: 12,
+                      padding: 12,
+                      borderWidth: 1,
+                      borderColor: Colors.primaryBorder,
+                      marginRight: 12,
+                    }}
+                    accessibilityLabel={`${Strings.COURSES_RECOMMENDED_A11Y} ${course.title}`}
+                    accessibilityRole="button"
+                  >
+                    <Text
+                      className="font-semibold text-gray-900 text-sm"
+                      numberOfLines={2}
+                    >
+                      {course.title}
+                    </Text>
+                    <Text
+                      className="text-xs text-indigo-600 mt-1"
+                      numberOfLines={2}
+                    >
+                      {rec.reason}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
 
         {/* Courses List */}
         {displayedCourses.length === 0 && !isLoading ? (
@@ -324,9 +334,7 @@ export default function CoursesScreen() {
             }
             message={
               searchQuery
-                ? aiMode
-                  ? Strings.COURSES_EMPTY_MSG_AI
-                  : Strings.COURSES_EMPTY_MSG_QUERY
+                ? Strings.COURSES_EMPTY_MSG_QUERY
                 : Strings.COURSES_EMPTY_MSG
             }
             action={
@@ -362,56 +370,7 @@ export default function CoursesScreen() {
             }
             onEndReached={handleLoadMore}
             onEndReachedThreshold={0.3}
-            ListHeaderComponent={
-              recommendations.length > 0 ? (
-                <View className="mb-4">
-                  <View className="flex-row items-center mb-2">
-                    <Text className="text-lg font-bold text-gray-900 mr-1">
-                      {Strings.COURSES_AI_RECOMMENDATIONS}
-                    </Text>
-                  </View>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 12 }}
-                  >
-                    {recommendations.map((rec) => {
-                      const course = courses.find((c) => c.id === rec.id);
-                      if (!course) return null;
-                      return (
-                        <TouchableOpacity
-                          key={rec.id}
-                          onPress={() => handleCoursePress(rec.id)}
-                          style={{
-                            width: 200,
-                            backgroundColor: Colors.primaryMuted,
-                            borderRadius: 12,
-                            padding: 12,
-                            borderWidth: 1,
-                            borderColor: Colors.primaryBorder,
-                          }}
-                          accessibilityLabel={`${Strings.COURSES_RECOMMENDED_A11Y} ${course.title}`}
-                          accessibilityRole="button"
-                        >
-                          <Text
-                            className="font-semibold text-gray-900 text-sm"
-                            numberOfLines={2}
-                          >
-                            {course.title}
-                          </Text>
-                          <Text
-                            className="text-xs text-indigo-600 mt-1"
-                            numberOfLines={2}
-                          >
-                            {rec.reason}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </ScrollView>
-                </View>
-              ) : null
-            }
+            ListHeaderComponent={null}
             ListFooterComponent={renderFooter}
           />
         )}

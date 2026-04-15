@@ -8,6 +8,13 @@ A production-ready Mini Learning Management System built with React Native Expo,
 
 > Add screenshots of main screens here (Login, Course List, Course Detail, WebView, Profile)
 
+![App Screenshot](assets/images/screenshot-1.jpeg)
+![App Screenshot 2](assets/images/screenshot-2.jpeg)
+![App Screenshot 3](assets/images/screenshot-3.jpeg)
+![App Screenshot 4](assets/images/screenshot-4.jpeg)
+![App Screenshot 5](assets/images/screenshot-5.jpeg)
+![App Screenshot 6](assets/images/screenshot-6.jpeg)
+
 ---
 
 ## Tech Stack
