@@ -17,6 +17,13 @@ A production-ready Mini Learning Management System built with React Native Expo,
 
 ---
 
+## Demo video link
+
+https://drive.google.com/file/d/1zJu9IAPAYpxcI1LGMn2KwS8RNjReAi2d/view?usp=sharing
+
+
+---
+
 ## Tech Stack
 
 | Category         | Technology                      |
