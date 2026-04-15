@@ -47,7 +47,6 @@
     },
     "ios": {
       "bundleIdentifier": "com.minilms.app",
-      "supportsTabletMode": true,
       "infoPlist": {
         "NSLocalNetworkUsageDescription": "App uses local network for course content",
         "NSBonjourServiceTypes": [
